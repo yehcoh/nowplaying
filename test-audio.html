@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audio test</title>
+</head>
+<body style="font-family:sans-serif;background:#111;color:#eee;padding:20px">
+  <h3>A: HTML5 audio</h3>
+  <audio id="a" controls preload="metadata"></audio>
+  <p id="status">loading...</p>
+
+  <h3>B: Drive iframe</h3>
+  <iframe id="f" width="100%" height="90" style="border:0" allow="autoplay"></iframe>
+
+  <script>
+    // File ID is passed in the URL: test-audio.html?id=FILE_ID
+    const FILE_ID = new URLSearchParams(location.search).get('id');
+    const audio = document.getElementById('a');
+    const status = document.getElementById('status');
+
+    audio.addEventListener('loadedmetadata', () => status.textContent = 'OK - duration ' + Math.round(audio.duration) + 's');
+    audio.addEventListener('error', () => status.textContent = 'ERROR code ' + (audio.error && audio.error.code));
+
+    audio.src = 'https://drive.google.com/uc?export=download&id=' + FILE_ID;
+    document.getElementById('f').src = 'https://drive.google.com/file/d/' + FILE_ID + '/preview';
+  </script>
+</body>
+</html>
