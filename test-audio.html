@@ -3,27 +3,85 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Audio test</title>
+  <title>Player crop test</title>
+  <style>
+    body { font-family: sans-serif; background: #111; color: #eee; padding: 16px; margin: 0; }
+    .card { background: #1e1e2e; border-radius: 16px; padding: 14px; max-width: 560px; margin: 0 auto; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .title { flex: 1; font-weight: bold; }
+    .btn { background: #7c3aed; color: #fff; border: 0; border-radius: 999px; padding: 8px 16px;
+           font-size: 15px; cursor: pointer; text-decoration: none; }
+    .btn.alt { background: #334155; }
+    /* Crop window: hides everything outside the visible height */
+    .crop { overflow: hidden; border-radius: 14px; margin-top: 12px; display: none; background: #000; }
+    .crop.open { display: block; }
+    .crop iframe { width: 100%; border: 0; display: block; }
+    .tuner { max-width: 560px; margin: 20px auto; background: #1a1a1a; border-radius: 12px; padding: 12px; }
+    .tuner label { display: block; margin: 10px 0 4px; }
+    .tuner input { width: 100%; }
+    .result { font-family: monospace; background: #000; padding: 8px; border-radius: 8px; margin-top: 10px; }
+  </style>
 </head>
-<body style="font-family:sans-serif;background:#111;color:#eee;padding:20px">
-  <h3>A: HTML5 audio</h3>
-  <audio id="a" controls preload="metadata"></audio>
-  <p id="status">loading...</p>
+<body>
+  <div class="card">
+    <div class="row">
+      <div class="title">🎵 Song name - Artist</div>
+      <button class="btn" id="play">▶ נגן</button>
+      <a class="btn alt" id="download" rel="noopener">⬇ הורדה</a>
+    </div>
+    <div class="crop" id="crop"></div>
+  </div>
 
-  <h3>B: Drive iframe</h3>
-  <iframe id="f" width="100%" height="90" style="border:0" allow="autoplay"></iframe>
+  <div class="tuner">
+    <label>Full iframe height (frame): <b id="vFrame"></b>px</label>
+    <input type="range" id="frame" min="100" max="600" value="300">
+
+    <label>Hidden from top (top): <b id="vTop"></b>px</label>
+    <input type="range" id="top" min="0" max="300" value="100">
+
+    <label>Visible window height (show): <b id="vShow"></b>px</label>
+    <input type="range" id="show" min="40" max="400" value="110">
+
+    <div class="result" id="result"></div>
+  </div>
 
   <script>
-    // File ID is passed in the URL: test-audio.html?id=FILE_ID
-    const FILE_ID = new URLSearchParams(location.search).get('id');
-    const audio = document.getElementById('a');
-    const status = document.getElementById('status');
+    // File ID comes from the URL: test-audio.html?id=FILE_ID
+    const ID = new URLSearchParams(location.search).get('id');
+    const crop = document.getElementById('crop');
+    const sliders = ['frame', 'top', 'show'].map(k => document.getElementById(k));
 
-    audio.addEventListener('loadedmetadata', () => status.textContent = 'OK - duration ' + Math.round(audio.duration) + 's');
-    audio.addEventListener('error', () => status.textContent = 'ERROR code ' + (audio.error && audio.error.code));
+    document.getElementById('download').href =
+      'https://drive.google.com/uc?export=download&id=' + ID;
 
-    audio.src = 'https://drive.google.com/uc?export=download&id=' + FILE_ID;
-    document.getElementById('f').src = 'https://drive.google.com/file/d/' + FILE_ID + '/preview';
+    // Applies the current slider values to the iframe and crop window
+    function apply() {
+      const [frame, top, show] = sliders.map(s => +s.value);
+      document.getElementById('vFrame').textContent = frame;
+      document.getElementById('vTop').textContent = top;
+      document.getElementById('vShow').textContent = show;
+      document.getElementById('result').textContent =
+        'frame=' + frame + ' top=' + top + ' show=' + show + ' | screen width=' + window.innerWidth + 'px';
+
+      crop.style.height = show + 'px';
+      const f = crop.querySelector('iframe');
+      if (f) { f.style.height = frame + 'px'; f.style.marginTop = (-top) + 'px'; }
+    }
+    sliders.forEach(s => s.addEventListener('input', apply));
+
+    // Load the Drive player only on first click
+    document.getElementById('play').addEventListener('click', () => {
+      if (!crop.firstChild) {
+        const f = document.createElement('iframe');
+        f.src = 'https://drive.google.com/file/d/' + ID + '/preview';
+        f.allow = 'autoplay';
+        crop.appendChild(f);
+      }
+      crop.classList.add('open');
+      apply();
+    });
+
+    apply();
   </script>
 </body>
 </html>
