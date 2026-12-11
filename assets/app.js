@@ -29,12 +29,55 @@ function esc(s) {
 const qs = (sel, root) => (root || document).querySelector(sel);
 const param = name => new URLSearchParams(location.search).get(name);
 
-/** Fetches a JSON data file. The version changes every 2 minutes to get fresh data. */
+/*
+ * Fresh data without waiting for the raw.githubusercontent cache (5 minutes):
+ * 1. Ask the GitHub API for the latest commit SHA of the data branch (cached ~1 minute).
+ * 2. Read the files at that exact commit: a commit URL is new, so it is never served stale.
+ * The SHA is kept for 60s per browser tab to stay far below the API limit (60 calls/hour per visitor).
+ * If the API is unreachable or rate-limited, fall back to the branch URL (up to 5 minutes old).
+ */
+const DATA_REPO = 'yehcoh/nowplaying';
+const DATA_BRANCH = 'data';
+const IS_LOCAL = NP.DATA_BASE.charAt(0) === '/';
+
+let _basePromise = null;
+function dataBase() {
+  if (_basePromise) return _basePromise;
+  if (IS_LOCAL) return (_basePromise = Promise.resolve(NP.DATA_BASE));
+  const branchBase = NP.DATA_BASE;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('np-sha') || 'null');
+    if (saved && Date.now() - saved.t < 60000) {
+      return (_basePromise = Promise.resolve('https://raw.githubusercontent.com/' + DATA_REPO + '/' + saved.sha + '/'));
+    }
+  } catch (e) {}
+  const ctrl = 'AbortController' in window ? new AbortController() : null;
+  const timer = setTimeout(() => ctrl && ctrl.abort(), 2500);   // never let the API slow the page down
+  _basePromise = fetch('https://api.github.com/repos/' + DATA_REPO + '/commits/' + DATA_BRANCH, {
+    headers: { Accept: 'application/vnd.github.sha' },
+    signal: ctrl ? ctrl.signal : undefined
+  })
+    .then(r => r.ok ? r.text() : Promise.reject(new Error('API ' + r.status)))
+    .then(sha => {
+      sha = sha.trim();
+      if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error('bad sha');
+      try { sessionStorage.setItem('np-sha', JSON.stringify({ sha: sha, t: Date.now() })); } catch (e) {}
+      return 'https://raw.githubusercontent.com/' + DATA_REPO + '/' + sha + '/';
+    })
+    .catch(() => branchBase)
+    .finally(() => clearTimeout(timer));
+  return _basePromise;
+}
+
+/** Fetches a JSON data file (once per page). */
 const _jsonCache = {};
 function getJson(path) {
   if (!_jsonCache[path]) {
-    const v = Math.floor(Date.now() / 120000);
-    _jsonCache[path] = fetch(NP.DATA_BASE + path + '?v=' + v).then(r => {
+    _jsonCache[path] = dataBase().then(base => {
+      // the branch URL gets a 2-minute version tag; commit URLs are already unique
+      const url = base + path + (base === NP.DATA_BASE && !IS_LOCAL ? '?v=' + Math.floor(Date.now() / 120000) : '');
+      return fetch(url);
+    }).then(r => {
       if (!r.ok) throw new Error(path + ': HTTP ' + r.status);
       return r.json();
     });
