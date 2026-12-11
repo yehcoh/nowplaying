@@ -38,7 +38,7 @@
     qs('#list').innerHTML = list.map((a, i) => `
       <a class="tile" href="artist.html?id=${encodeURIComponent(a.id)}" style="animation-delay:${Math.min(i, 12) * 0.03}s">
         <b>${esc(a.name)}</b>
-        <small>${a.count} שירים · אחרון: ${esc(a.last ? fmtDate(a.last) : '-')}</small>
+        <small>${a.count} שירים · אחרון: ${esc(a.last ? shortHeb(a.last) : '-')}</small>
         ${a.lastTitle ? `<small style="display:block">${esc(a.lastTitle)}</small>` : ''}
       </a>`).join('') || '<div class="empty">לא נמצאו זמרים</div>';
   }

@@ -28,7 +28,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
 body {
   margin: 0;
   font-family: "Heebo", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
@@ -103,7 +103,8 @@ a { color: inherit; }
 }
 .ticker .track { display: inline-block; padding: 9px 0; animation: ticker 60s linear infinite; }
 .ticker:hover .track { animation-play-state: paused; }
-.ticker .item { margin-inline: 28px; }
+.ticker .item { margin-inline: 28px; text-decoration: none; }
+.ticker a.item:hover { color: var(--accent3); }
 .ticker .item b { color: var(--accent3); }
 @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(50%); } }
 
@@ -196,6 +197,7 @@ a { color: inherit; }
 .tile:hover { transform: translateY(-2px); border-color: var(--accent); }
 .tile b { display: block; font-size: 16px; }
 .tile small { color: var(--muted); }
+.tile .addr { display: block; direction: ltr; text-align: right; overflow-wrap: anywhere; font-size: 12.5px; }
 .month { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; }
 .month summary { cursor: pointer; padding: 14px 16px; font-weight: 700; display: flex; justify-content: space-between; list-style: none; }
 .month summary::-webkit-details-marker { display: none; }
@@ -215,7 +217,8 @@ a { color: inherit; }
 .note { border-radius: 12px; padding: 12px 14px; margin: 12px 0; font-size: 15px; }
 .note.green { background: color-mix(in srgb, var(--ok) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent); }
 .note.red { background: color-mix(in srgb, #ef4444 14%, transparent); border: 1px solid color-mix(in srgb, #ef4444 35%, transparent); }
-.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+/* honeypot: no negative offset, so RTL pages get no sideways scroll */
+.hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); opacity: 0; pointer-events: none; }
 .empty { text-align: center; color: var(--muted); padding: 30px 0; }
 
 /* ===== Footer ===== */
@@ -225,4 +228,41 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .ticker { white-space: normal; }
+  .bubbles { display: none; }
+}
+
+/* Song reached from a link (ticker/search) */
+.song.flash { animation: flash 2.4s ease 1; border-color: var(--accent3); }
+@keyframes flash {
+  0%, 60% { box-shadow: 0 0 0 3px var(--accent3), 0 0 30px rgba(34, 211, 238, .45); }
+  100% { box-shadow: var(--shadow); }
+}
+
+/* ===== Join steps (highlighted instructions) ===== */
+.steps-box {
+  position: relative; margin: 18px 0; padding: 20px 18px; border-radius: var(--radius);
+  background: linear-gradient(var(--card), var(--card)) padding-box, var(--grad) border-box;
+  border: 2px solid transparent; box-shadow: 0 0 40px rgba(139, 92, 246, .25);
+}
+.steps-box h2 { margin: 0 0 14px; font-size: 21px; text-align: center; }
+.steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: st; }
+.steps li { display: flex; align-items: flex-start; gap: 12px; font-size: 16.5px; counter-increment: st; }
+.steps li::before {
+  content: counter(st); flex: none; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--grad);
+  box-shadow: 0 4px 14px rgba(236, 72, 153, .4);
+}
+.steps li b { color: var(--accent3); }
+
+/* ===== Floating logo bubbles (home page background) ===== */
+.bubbles { position: fixed; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+.bubbles img {
+  position: absolute; bottom: -160px; border-radius: 50%; object-fit: cover;
+  opacity: 0; animation: bubble linear infinite;
+}
+@keyframes bubble {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: var(--o, .18); }
+  90% { opacity: var(--o, .18); }
+  100% { transform: translate(var(--dx, -45vw), -125vh) rotate(var(--rot, 180deg)); opacity: 0; }
 }

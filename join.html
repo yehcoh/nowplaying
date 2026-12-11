@@ -16,12 +16,12 @@
       <p>בחרו באיזו תדירות לקבל את השירים החדשים למייל</p>
     </section>
 
-    <div class="card-box">
-      <b>איך מצטרפים?</b>
-      <ol style="margin:8px 0 0;padding-inline-start:22px">
-        <li>לוחצים על הרשימה הרצויה, ושולחים את ההודעה שנפתחת (אפשר ריקה).</li>
-        <li>תגיע אליכם הודעת אימות מ-Google Groups (בדקו גם בתיקיית הספאם).</li>
-        <li>משיבים (Reply) להודעת האימות, וזהו.</li>
+    <div class="steps-box">
+      <h2>✨ איך מצטרפים? 3 צעדים פשוטים</h2>
+      <ol class="steps">
+        <li><span>לוחצים על <b>הצטרפות</b> ברשימה הרצויה, ו<b>שולחים</b> את ההודעה שנפתחת (אפשר ריקה).</span></li>
+        <li><span>תגיע אליכם <b>הודעת אימות</b> מ-Google Groups. לא הגיעה? <b>בדקו בספאם</b>.</span></li>
+        <li><span><b>משיבים (Reply)</b> להודעת האימות, וזהו! אתם רשומים 🎉</span></li>
       </ol>
     </div>
 
@@ -49,7 +49,7 @@
   qs('#lists').innerHTML = NP.LISTS.map(l => `
     <div class="tile">
       <b>${esc(l.label)}</b>
-      <small>${esc(l.id)}@googlegroups.com</small>
+      <small class="addr">${esc(l.id)}@googlegroups.com</small>
       <div style="margin-top:10px">
         <a class="btn green small" target="${target}" rel="noopener" data-list="${esc(l.id)}"
            href="${groupMailLink([l.id], 'subscribe', 'subscribe', 'הצטרפות')}">✓ הצטרפות</a>

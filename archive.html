@@ -24,22 +24,23 @@
     const days = index.days || [];
     qs('#sub').textContent = (index.totalSongs || 0).toLocaleString('he-IL') + ' שירים ב-' + days.length + ' ימים';
 
-    // Group days by month (YYYY-MM), newest first
+    // Group days by Hebrew month ("טבת תשפ"ז"), newest first
     const months = [];
     const byKey = {};
     days.forEach(d => {
-      const key = d.date.slice(0, 7);
+      const h = heb(d.date);
+      const key = h.month + ' ' + h.year;
       if (!byKey[key]) { byKey[key] = { key: key, days: [], count: 0 }; months.push(byKey[key]); }
       byKey[key].days.push(d);
       byKey[key].count += d.count || 0;
     });
 
     qs('#months').innerHTML = months.map((m, i) => {
-      const label = new Date(m.key + '-15T12:00:00').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
+      const label = m.key;
       const tiles = m.days.map(d => `
         <a class="tile" href="day.html?d=${d.date}">
           <b>${esc(fmtDate(d.date))}</b>
-          <small>${esc(d.hebrew || '')} · ${d.count} שירים</small>
+          <small>${civil(d.date)} · ${d.count} שירים</small>
         </a>`).join('');
       return `<details class="month" ${i === 0 ? 'open' : ''}>
         <summary><span>${esc(label)}</span><span class="muted">${m.count} שירים</span></summary>

@@ -5,7 +5,7 @@ const NP = {
     ? '/data/'
     : 'https://raw.githubusercontent.com/yehcoh/nowplaying/data/',
   CONTACT_URL: 'https://script.google.com/macros/s/AKfycbybn_ZrzPCxIBoNtpUNNFIDAVPulx24tmQpG4fZiJIXEz3vk3MYXNOGqt7_rIW2NVs/exec',
-  GOATCOUNTER_CODE: 'nowplaying',          // e.g. 'nowplaying' -> enables analytics
+  GOATCOUNTER_CODE: 'nowplaying', // GoatCounter site code
   PHONE: '077-211-6816',
   NEW_HOURS: 24,                  // "new!" badge window
   LISTS: [
@@ -42,12 +42,53 @@ function getJson(path) {
   return _jsonCache[path];
 }
 
-/** "2026-12-10" -> "יום חמישי, 10 בדצמבר" */
-function fmtDate(date, withYear) {
+/** Number -> Hebrew letters: 15 -> ט"ו, 787 -> תשפ"ז */
+function gematria(n) {
+  const units = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+  const tens = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
+  const hundreds = ['', 'ק', 'ר', 'ש', 'ת', 'תק', 'תר', 'תש', 'תת', 'תתק'];
+  n = n % 1000;
+  let out = hundreds[Math.floor(n / 100)];
+  let rest = n % 100;
+  if (rest === 15) out += 'טו';
+  else if (rest === 16) out += 'טז';
+  else out += tens[Math.floor(rest / 10)] + units[rest % 10];
+  return out.length > 1 ? out.slice(0, -1) + '"' + out.slice(-1) : out + "'";
+}
+
+const _hebFmt = new Intl.DateTimeFormat('he-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric' });
+const _hebCache = {};
+
+/** "2026-12-11" -> { day: "א'", month: "טבת", year: 'תשפ"ז', weekday: "יום שישי" } */
+function heb(date) {
+  if (_hebCache[date]) return _hebCache[date];
   const d = new Date(date + 'T12:00:00');
-  const opts = { weekday: 'long', day: 'numeric', month: 'long' };
-  if (withYear) opts.year = 'numeric';
-  return d.toLocaleDateString('he-IL', opts);
+  const parts = {};
+  _hebFmt.formatToParts(d).forEach(p => parts[p.type] = p.value);
+  return (_hebCache[date] = {
+    day: gematria(+parts.day),
+    month: parts.month,
+    year: gematria(+parts.year),
+    weekday: d.toLocaleDateString('he-IL', { weekday: 'long' })
+  });
+}
+
+/** Main (Hebrew) date: "יום שישי, א' טבת" (+ year when asked) */
+function fmtDate(date, withYear) {
+  const h = heb(date);
+  return h.weekday + ', ' + h.day + ' ' + h.month + (withYear ? ' ' + h.year : '');
+}
+
+/** Short Hebrew date: "א' טבת" */
+function shortHeb(date) {
+  const h = heb(date);
+  return h.day + ' ' + h.month;
+}
+
+/** Secondary (civil) date: "11.12.2026" */
+function civil(date, withYear) {
+  const [y, m, d] = date.split('-');
+  return (+d) + '.' + (+m) + (withYear === false ? '' : '.' + y);
 }
 
 /** Relative time in Hebrew: "לפני 5 דקות" */
@@ -174,14 +215,14 @@ function songCard(s, opts) {
     ? (artistId ? `<a href="artist.html?id=${encodeURIComponent(artistId)}">${esc(artistLabel)}</a>` : esc(artistLabel))
     : '';
   const when = opts.showDate
-    ? `<a href="day.html?d=${s.date}">${esc(fmtDate(s.date))}</a> · ${esc(s.time || '')}`
+    ? `<a href="day.html?d=${s.date}#s-${encodeURIComponent(s.id)}">${esc(shortHeb(s.date))}</a> · ${esc(s.time || '')}`
     : esc(s.time || '');
   const thumb = s.thumb
     ? `<img class="thumb" src="${esc(s.thumb)}" alt="" loading="lazy">`
     : `<div class="thumb">♪</div>`;
   const delay = Math.min(opts.index || 0, 12) * 0.04;
 
-  return `<article class="song" data-id="${esc(s.id)}" data-title="${esc(s.title)}" style="animation-delay:${delay}s">
+  return `<article class="song" id="s-${esc(s.id)}" data-id="${esc(s.id)}" data-title="${esc(s.title)}" style="animation-delay:${delay}s">
     <div class="row">
       ${thumb}
       <div class="info">

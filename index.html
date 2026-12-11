@@ -40,6 +40,29 @@
   <script>
   renderShell('index.html');
 
+  // Background: a continuous diagonal stream of round logos
+  (function bubbles() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = document.createElement('div');
+    box.className = 'bubbles';
+    const count = window.innerWidth < 600 ? 10 : 18;
+    for (let i = 0; i < count; i++) {
+      const img = document.createElement('img');
+      img.src = 'logo.png';
+      img.alt = '';
+      const size = 30 + Math.random() * 70;
+      const dur = 14 + Math.random() * 14;
+      img.style.width = img.style.height = size + 'px';
+      img.style.left = (Math.random() * 130) + '%';          // starts further right, drifts up-left
+      img.style.animationDuration = dur + 's';
+      img.style.animationDelay = (-Math.random() * dur) + 's'; // already mid-flight on load
+      img.style.setProperty('--o', (0.12 + Math.random() * 0.18).toFixed(2));
+      img.style.setProperty('--rot', (Math.random() > .5 ? '' : '-') + Math.round(90 + Math.random() * 270) + 'deg');
+      box.appendChild(img);
+    }
+    document.body.prepend(box);
+  })();
+
   Promise.all([getJson('recent.json'), getJson('index.json'), loadArtistNames()])
     .then(([recent, index, artists]) => {
       countUp(qs('#stSongs'), index.totalSongs || 0);
@@ -50,9 +73,13 @@
       if (songs.length) qs('#lastUpdate').textContent = 'שיר אחרון עלה ' + ago(songs[0].created);
 
       // Ticker: newest songs, "Artist in a new song: Title"
-      const items = songs.slice(0, 15).map(s => s.artist
-        ? `<span class="item">🎵 <b>${esc(s.artist)}</b> בשיר חדש: ${esc(s.title)}</span>`
-        : `<span class="item">🎵 ${esc(s.title)}</span>`).join('');
+      // each item links to the song inside its day page
+      const items = songs.slice(0, 15).map(s => {
+        const href = `day.html?d=${s.date}#s-${encodeURIComponent(s.id)}`;
+        return s.artist
+          ? `<a class="item" href="${href}">🎵 <b>${esc(s.artist)}</b> בשיר חדש: ${esc(s.title)}</a>`
+          : `<a class="item" href="${href}">🎵 ${esc(s.title)}</a>`;
+      }).join('');
       // content is doubled so the loop is seamless
       qs('#tickerTrack').innerHTML = items + items;
       if (!items) qs('#ticker').classList.add('hidden');
@@ -62,8 +89,8 @@
       songs.forEach(s => {
         if (s.date !== lastDate) {
           lastDate = s.date;
-          html += `<div class="day-head"><h3><a href="day.html?d=${s.date}">${esc(fmtDate(s.date))}</a></h3>
-                   <span class="muted">${esc(s.hebrew || '')}</span></div>`;
+          html += `<div class="day-head"><h3><a href="day.html?d=${s.date}">${esc(fmtDate(s.date, true))}</a></h3>
+                   <span class="muted">${civil(s.date)}</span></div>`;
         }
         html += songCard(s, { index: i++ });
       });
