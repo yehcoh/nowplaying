@@ -102,7 +102,13 @@ a { color: inherit; }
   background: var(--bg2); font-size: 15px;
 }
 .ticker .track { display: inline-block; padding: 9px 0; animation: ticker 60s linear infinite; }
-.ticker:hover .track { animation-play-state: paused; }
+/* pause on hover only with a real mouse: on phones a tap leaves :hover stuck and froze the ticker */
+@media (hover: hover) and (pointer: fine) { .ticker:hover .track { animation-play-state: paused; } }
+.ticker .item.hot { font-weight: 700; }
+.hot-tag {
+  display: inline-block; margin-inline-end: 6px; padding: 0 8px; border-radius: 999px; font-size: 12px;
+  background: var(--accent2); color: #fff; vertical-align: 1px;
+}
 .ticker .item { margin-inline: 28px; text-decoration: none; }
 .ticker a.item:hover { color: var(--accent3); }
 .ticker .item b { color: var(--accent3); }

@@ -6,8 +6,8 @@
   <title>NOW PLAYING · מתנגן כעת - השירים החדשים</title>
   <meta name="description" content="השירים היהודיים החדשים, מתעדכן אוטומטית כל יום. האזנה, הורדה ורשימות תפוצה.">
   <link rel="icon" href="logo.png">
-  <link rel="stylesheet" href="assets/style.css?v=4">
-  <script src="assets/app.js?v=4"></script>
+  <link rel="stylesheet" href="assets/style.css?v=5">
+  <script src="assets/app.js?v=5"></script>
 </head>
 <body>
   <div class="ticker" id="ticker" aria-label="עלו לאחרונה"><div class="track" id="tickerTrack">&nbsp;</div></div>
@@ -66,6 +66,38 @@
     document.body.prepend(box);
   })();
 
+  /**
+   * Ticker: today's songs first and twice per loop, then a few older ones.
+   * If nothing was uploaded today, the newest day takes "today's" place.
+   */
+  function buildTicker(songs) {
+    if (!songs.length) { qs('#ticker').classList.add('hidden'); return; }
+    const today = localDate(new Date().toISOString());
+    const hotDate = songs.some(s => s.date === today) ? today : songs[0].date;
+    const hot = songs.filter(s => s.date === hotDate);
+    const older = songs.filter(s => s.date !== hotDate).slice(0, Math.max(3, 12 - hot.length));
+
+    const item = (s, isHot) => {
+      const href = `day.html?d=${s.date}#s-${encodeURIComponent(s.id)}`;
+      const tag = isHot ? `<span class="hot-tag">${hotDate === today ? 'היום' : 'חדש'}</span>` : '';
+      const text = s.artist
+        ? `<b>${esc(s.artist)}</b> בשיר חדש: ${esc(s.title)}`
+        : esc(s.title);
+      return `<a class="item${isHot ? ' hot' : ''}" href="${href}">${tag}🎵 ${text}</a>`;
+    };
+    const hotHtml = hot.map(s => item(s, true)).join('');
+    // today's songs appear twice in every loop, so they show up much more often
+    const loop = hotHtml + older.map(s => item(s, false)).join('') + (older.length ? hotHtml : '');
+
+    const track = qs('#tickerTrack');
+    track.innerHTML = loop + loop;          // doubled so the loop is seamless
+    // constant reading speed (~70px per second) instead of a fixed duration
+    requestAnimationFrame(() => {
+      const half = track.scrollWidth / 2;
+      track.style.animationDuration = Math.max(20, Math.round(half / 70)) + 's';
+    });
+  }
+
   Promise.all([getJson('recent.json'), getJson('index.json'), loadArtistNames()])
     .then(([recent, index, artists]) => {
       countUp(qs('#stSongs'), index.totalSongs || 0);
@@ -75,17 +107,7 @@
       const songs = (recent.songs || []).slice().sort((a, b) => String(b.created).localeCompare(String(a.created)));
       if (songs.length) qs('#lastUpdate').textContent = 'שיר אחרון עלה ' + ago(songs[0].created);
 
-      // Ticker: newest songs, "Artist in a new song: Title"
-      // each item links to the song inside its day page
-      const items = songs.slice(0, 15).map(s => {
-        const href = `day.html?d=${s.date}#s-${encodeURIComponent(s.id)}`;
-        return s.artist
-          ? `<a class="item" href="${href}">🎵 <b>${esc(s.artist)}</b> בשיר חדש: ${esc(s.title)}</a>`
-          : `<a class="item" href="${href}">🎵 ${esc(s.title)}</a>`;
-      }).join('');
-      // content is doubled so the loop is seamless
-      qs('#tickerTrack').innerHTML = items + items;
-      if (!items) qs('#ticker').classList.add('hidden');
+      buildTicker(songs);
 
       // Recent songs grouped by day
       let html = '', lastDate = '', i = 0;
