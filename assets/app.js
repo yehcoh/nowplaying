@@ -5,7 +5,7 @@ const NP = {
     ? '/data/'
     : 'https://raw.githubusercontent.com/yehcoh/nowplaying/data/',
   CONTACT_URL: 'https://script.google.com/macros/s/AKfycbybn_ZrzPCxIBoNtpUNNFIDAVPulx24tmQpG4fZiJIXEz3vk3MYXNOGqt7_rIW2NVs/exec',
-  GOATCOUNTER_CODE: '',          // e.g. 'nowplaying' -> enables analytics
+  GOATCOUNTER_CODE: 'nowplaying',          // e.g. 'nowplaying' -> enables analytics
   PHONE: '077-211-6816',
   NEW_HOURS: 24,                  // "new!" badge window
   LISTS: [
