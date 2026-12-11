@@ -73,6 +73,12 @@ function heb(date) {
   });
 }
 
+/** ISO timestamp -> "YYYY-MM-DD" in Israel time (plain dates pass through) */
+function localDate(v) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  return new Date(v).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+}
+
 /** Main (Hebrew) date: "יום שישי, א' טבת" (+ year when asked) */
 function fmtDate(date, withYear) {
   const h = heb(date);
@@ -309,7 +315,9 @@ function skeletons(n) {
 }
 
 function showError(el, err) {
-  el.innerHTML = `<div class="empty">לא הצלחנו לטעון את הנתונים כרגע. נסו לרענן בעוד רגע.</div>`;
+  // the technical reason is shown small, to help diagnose problems
+  el.innerHTML = `<div class="empty">לא הצלחנו לטעון את הנתונים כרגע. נסו לרענן בעוד רגע.
+    <br><small style="opacity:.6" dir="ltr">${esc(err && err.message || err)}</small></div>`;
   console.error(err);
 }
 

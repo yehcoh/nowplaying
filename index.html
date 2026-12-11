@@ -6,8 +6,8 @@
   <title>NOW PLAYING · מתנגן כעת - השירים החדשים</title>
   <meta name="description" content="השירים היהודיים החדשים, מתעדכן אוטומטית כל יום. האזנה, הורדה ורשימות תפוצה.">
   <link rel="icon" href="logo.png">
-  <link rel="stylesheet" href="assets/style.css">
-  <script src="assets/app.js"></script>
+  <link rel="stylesheet" href="assets/style.css?v=3">
+  <script src="assets/app.js?v=3"></script>
 </head>
 <body>
   <div class="ticker" id="ticker" aria-label="עלו לאחרונה"><div class="track" id="tickerTrack">&nbsp;</div></div>
@@ -45,6 +45,8 @@
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const box = document.createElement('div');
     box.className = 'bubbles';
+    // inline layout, so the page never breaks even with an old cached style.css
+    box.style.cssText = 'position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none';
     const count = window.innerWidth < 600 ? 10 : 18;
     for (let i = 0; i < count; i++) {
       const img = document.createElement('img');
@@ -52,8 +54,9 @@
       img.alt = '';
       const size = 30 + Math.random() * 70;
       const dur = 14 + Math.random() * 14;
+      img.style.cssText = 'position:absolute;bottom:-160px;border-radius:50%;object-fit:cover;opacity:0';
       img.style.width = img.style.height = size + 'px';
-      img.style.left = (Math.random() * 130) + '%';          // starts further right, drifts up-left
+      img.style.left = (-35 + Math.random() * 130) + '%';    // starts further left, drifts up-right
       img.style.animationDuration = dur + 's';
       img.style.animationDelay = (-Math.random() * dur) + 's'; // already mid-flight on load
       img.style.setProperty('--o', (0.12 + Math.random() * 0.18).toFixed(2));

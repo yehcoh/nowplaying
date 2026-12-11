@@ -264,5 +264,5 @@ a { color: inherit; }
   0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
   10% { opacity: var(--o, .18); }
   90% { opacity: var(--o, .18); }
-  100% { transform: translate(var(--dx, -45vw), -125vh) rotate(var(--rot, 180deg)); opacity: 0; }
+  100% { transform: translate(var(--dx, 45vw), -125vh) rotate(var(--rot, 180deg)); opacity: 0; }
 }
