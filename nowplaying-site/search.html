@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>חיפוש · NOW PLAYING</title>
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero" style="padding-bottom:0">
+      <h1><span class="g">חיפוש</span> שיר</h1>
+      <p>חפשו לפי שם שיר או זמר, בעברית או באנגלית</p>
+    </section>
+    <div class="search-box"><input class="input" id="q" placeholder="למשל: שוואקי, אברהם פריד, חנוכה..." autocomplete="off" autofocus></div>
+    <p class="muted" id="count">&nbsp;</p>
+    <div id="results" class="songs"></div>
+    <div class="btn-row section"><button class="btn alt hidden" id="more">עוד תוצאות</button></div>
+  </main>
+
+  <script>
+  renderShell('search.html');
+
+  const PAGE = 30;
+  let rows = [], hits = [], shown = 0;
+
+  function render(reset) {
+    if (reset) { shown = 0; qs('#results').innerHTML = ''; }
+    const part = hits.slice(shown, shown + PAGE);
+    qs('#results').insertAdjacentHTML('beforeend', part.map((s, i) => songCard(s, { index: i, showDate: true })).join(''));
+    shown += part.length;
+    qs('#more').classList.toggle('hidden', shown >= hits.length);
+  }
+
+  function run() {
+    const q = qs('#q').value;
+    const words = norm(q).split(' ').filter(Boolean);
+    try { history.replaceState(null, '', q ? '?q=' + encodeURIComponent(q) : location.pathname); } catch (e) {}
+    if (!words.length) { hits = []; qs('#count').innerHTML = '&nbsp;'; render(true); return; }
+    // every word must appear in title, artist or linked artist names
+    hits = rows.filter(r => words.every(w => r._t.includes(w))).map(rowToSong);
+    qs('#count').textContent = hits.length ? hits.length + ' תוצאות' : 'לא נמצאו תוצאות';
+    render(true);
+  }
+
+  let timer;
+  qs('#q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 150); });
+  qs('#more').onclick = () => render(false);
+
+  qs('#count').textContent = 'טוען אינדקס...';
+  Promise.all([getJson('search.json'), loadArtistNames()]).then(([data]) => {
+    // newest first, with a precomputed normalized text per row
+    rows = data.slice().sort((a, b) => (b[3] + b[4]).localeCompare(a[3] + a[4]));
+    rows.forEach(r => r._t = norm(r[1] + ' ' + r[2] + ' ' + (r[5] || []).map(id => _artistNames[id] || '').join(' ')));
+    qs('#count').innerHTML = '&nbsp;';
+    const q = param('q');
+    if (q) qs('#q').value = q;
+    run();
+  }).catch(err => showError(qs('#results'), err));
+  </script>
+</body>
+</html>

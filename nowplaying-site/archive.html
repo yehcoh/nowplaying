@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ארכיון · NOW PLAYING</title>
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero" style="padding-bottom:6px">
+      <h1><span class="g">ארכיון</span> העדכונים</h1>
+      <p id="sub">&nbsp;</p>
+    </section>
+    <div id="months" class="section"><script>document.write(skeletons(4))</script></div>
+  </main>
+
+  <script>
+  renderShell('archive.html');
+
+  getJson('index.json').then(index => {
+    const days = index.days || [];
+    qs('#sub').textContent = (index.totalSongs || 0).toLocaleString('he-IL') + ' שירים ב-' + days.length + ' ימים';
+
+    // Group days by month (YYYY-MM), newest first
+    const months = [];
+    const byKey = {};
+    days.forEach(d => {
+      const key = d.date.slice(0, 7);
+      if (!byKey[key]) { byKey[key] = { key: key, days: [], count: 0 }; months.push(byKey[key]); }
+      byKey[key].days.push(d);
+      byKey[key].count += d.count || 0;
+    });
+
+    qs('#months').innerHTML = months.map((m, i) => {
+      const label = new Date(m.key + '-15T12:00:00').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
+      const tiles = m.days.map(d => `
+        <a class="tile" href="day.html?d=${d.date}">
+          <b>${esc(fmtDate(d.date))}</b>
+          <small>${esc(d.hebrew || '')} · ${d.count} שירים</small>
+        </a>`).join('');
+      return `<details class="month" ${i === 0 ? 'open' : ''}>
+        <summary><span>${esc(label)}</span><span class="muted">${m.count} שירים</span></summary>
+        <div class="grid">${tiles}</div>
+      </details>`;
+    }).join('') || '<div class="empty">אין עדיין ימים בארכיון</div>';
+  }).catch(err => showError(qs('#months'), err));
+  </script>
+</body>
+</html>

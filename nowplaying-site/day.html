@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>שירי היום · NOW PLAYING</title>
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero" style="padding-bottom:6px">
+      <h1 id="dayTitle"><span class="g">טוען...</span></h1>
+      <p id="daySub">&nbsp;</p>
+      <div class="btn-row" style="margin-top:14px">
+        <a class="btn alt small hidden" id="prevDay">→ יום קודם</a>
+        <a class="btn alt small" href="archive.html">לארכיון</a>
+        <a class="btn alt small hidden" id="nextDay">יום הבא ←</a>
+      </div>
+    </section>
+    <div id="songs" class="songs section"><script>document.write(skeletons(6))</script></div>
+  </main>
+
+  <script>
+  renderShell('archive.html');
+
+  const date = param('d');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) {
+    location.replace('archive.html');
+  } else {
+    // Day file + index (for previous/next navigation)
+    Promise.all([getJson('days/' + date + '.json'), getJson('index.json'), loadArtistNames()])
+      .then(([day, index]) => {
+        document.title = fmtDate(date) + ' · NOW PLAYING';
+        qs('#dayTitle').innerHTML = `<span class="g">${esc(fmtDate(date, true))}</span>`;
+        qs('#daySub').textContent = (day.hebrew ? day.hebrew + ' · ' : '') + (day.count || 0) + ' שירים';
+
+        const songs = (day.songs || []).slice().sort((a, b) => String(b.created).localeCompare(String(a.created)));
+        qs('#songs').innerHTML = songs.map((s, i) => songCard(s, { index: i })).join('') ||
+          '<div class="empty">אין שירים ביום הזה</div>';
+
+        // index.days is sorted newest first
+        const days = (index.days || []).map(d => d.date);
+        const pos = days.indexOf(date);
+        if (pos >= 0 && pos + 1 < days.length) { const a = qs('#prevDay'); a.href = 'day.html?d=' + days[pos + 1]; a.classList.remove('hidden'); }
+        if (pos > 0) { const a = qs('#nextDay'); a.href = 'day.html?d=' + days[pos - 1]; a.classList.remove('hidden'); }
+      })
+      .catch(err => {
+        qs('#dayTitle').innerHTML = '<span class="g">היום לא נמצא</span>';
+        showError(qs('#songs'), err);
+      });
+  }
+  </script>
+</body>
+</html>
