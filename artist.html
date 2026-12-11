@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>זמר · NOW PLAYING</title>
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero" style="padding-bottom:6px">
+      <h1 id="name"><span class="g">טוען...</span></h1>
+      <p id="sub">&nbsp;</p>
+      <div class="btn-row" style="margin-top:14px"><a class="btn alt small" href="artists.html">→ לכל הזמרים</a></div>
+    </section>
+    <div id="songs" class="songs section"><script>document.write(skeletons(5))</script></div>
+  </main>
+
+  <script>
+  renderShell('artists.html');
+
+  const id = param('id') || '';
+
+  // search.json holds the whole archive; recent.json may have songs newer than the last full build
+  Promise.all([getJson('artists.json'), getJson('search.json'), getJson('recent.json').catch(() => ({ songs: [] }))])
+    .then(([artists, rows, recent]) => {
+      artists.forEach(a => _artistNames[a.id] = a.name);
+      const artist = artists.find(a => a.id === id);
+      if (!artist) {
+        qs('#name').innerHTML = '<span class="g">הזמר לא נמצא</span>';
+        qs('#songs').innerHTML = '<div class="empty"><a href="artists.html">לרשימת הזמרים</a></div>';
+        return;
+      }
+      document.title = artist.name + ' · NOW PLAYING';
+      qs('#name').innerHTML = `<span class="g">${esc(artist.name)}</span>`;
+
+      const map = new Map();
+      rows.map(rowToSong).forEach(s => { if ((s.artists || []).includes(id)) map.set(s.id, s); });
+      // recent songs carry extra fields (thumb, created) - prefer them
+      (recent.songs || []).forEach(s => { if ((s.artists || []).includes(id)) map.set(s.id, s); });
+
+      const songs = [...map.values()].sort((a, b) =>
+        (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+      qs('#sub').textContent = songs.length + ' שירים';
+      qs('#songs').innerHTML = songs.map((s, i) => songCard(s, { index: i, showDate: true })).join('') ||
+        '<div class="empty">אין שירים</div>';
+    })
+    .catch(err => showError(qs('#songs'), err));
+  </script>
+</body>
+</html>

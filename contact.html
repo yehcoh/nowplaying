@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>צור קשר · NOW PLAYING</title>
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+</head>
+<body>
+  <main class="wrap" style="max-width:640px">
+    <section class="hero" style="padding-bottom:6px">
+      <h1><span class="g">צור קשר</span></h1>
+      <p>הצעות, בקשות לזמרים, או דיווח על תקלה</p>
+    </section>
+
+    <div class="card-box" style="text-align:center">
+      <b>הקו הטלפוני</b>
+      <div style="font-size:26px;font-weight:800;margin:6px 0" id="phone"></div>
+      <a class="btn" id="dial">📞 חיוג</a>
+      <p class="muted" style="margin:10px 0 0">בקרוב: צינתוקים על עדכונים חדשים</p>
+    </div>
+
+    <form class="card-box" id="form" novalidate>
+      <label>מייל לחזרה
+        <input class="input" type="email" name="email" required maxlength="120" autocomplete="email" dir="ltr">
+      </label>
+      <label style="display:block;margin-top:12px">נושא
+        <input class="input" name="subject" required maxlength="120">
+      </label>
+      <label style="display:block;margin-top:12px">הודעה
+        <textarea class="input" name="message" rows="6" required maxlength="3000"></textarea>
+      </label>
+      <!-- honeypot: real users never see or fill this -->
+      <div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+      <div id="msg"></div>
+      <button class="btn" type="submit" id="send" style="margin-top:14px;width:100%">שליחה</button>
+    </form>
+  </main>
+
+  <script>
+  renderShell('contact.html');
+
+  qs('#phone').textContent = NP.PHONE;
+  qs('#dial').href = 'tel:' + NP.PHONE.replace(/-/g, '');
+
+  const openedAt = Date.now();
+  const ERRORS = {
+    invalid_email: 'כתובת המייל לא תקינה',
+    missing_fields: 'נא למלא את כל השדות',
+    too_long: 'ההודעה ארוכה מדי',
+    too_fast: 'נא להמתין כמה שניות ולנסות שוב',
+    rate_limited: 'נשלחו יותר מדי הודעות. נסו שוב מאוחר יותר',
+    quota: 'השירות עמוס כרגע. נסו שוב מחר'
+  };
+
+  function say(text, ok) {
+    qs('#msg').innerHTML = `<div class="note ${ok ? 'green' : 'red'}">${esc(text)}</div>`;
+  }
+
+  qs('#form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target;
+    const data = {
+      action: 'contact',
+      email: f.email.value.trim(),
+      subject: f.subject.value.trim(),
+      message: f.message.value.trim(),
+      website: f.website.value,
+      elapsed: Date.now() - openedAt
+    };
+    if (!data.email || !data.subject || !data.message) return say(ERRORS.missing_fields);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return say(ERRORS.invalid_email);
+
+    const btn = qs('#send');
+    btn.disabled = true;
+    btn.textContent = 'שולח...';
+    try {
+      // text/plain avoids a CORS preflight, Apps Script reads e.postData.contents
+      const res = await fetch(NP.CONTACT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(data)
+      });
+      const out = await res.json();
+      if (out.ok) {
+        say('ההודעה נשלחה, תודה! נחזור אליכם בהקדם.', true);
+        f.reset();
+        track('contact/sent', 'צור קשר: נשלח');
+      } else {
+        say(ERRORS[out.error] || 'השליחה נכשלה. נסו שוב.');
+      }
+    } catch (err) {
+      console.error(err);
+      say('אין חיבור לשרת כרגע. נסו שוב בעוד רגע.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'שליחה';
+    }
+  });
+  </script>
+</body>
+</html>

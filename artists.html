@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>זמרים · NOW PLAYING</title>
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero" style="padding-bottom:6px">
+      <h1><span class="g">זמרים</span></h1>
+      <p id="sub">&nbsp;</p>
+    </section>
+    <div class="search-box"><input class="input" id="filter" placeholder="חיפוש זמר..." autocomplete="off"></div>
+    <div class="btn-row" style="justify-content:flex-start;margin-bottom:12px">
+      <button class="btn small" data-sort="last">עדכון אחרון</button>
+      <button class="btn small alt" data-sort="count">הכי הרבה שירים</button>
+      <button class="btn small alt" data-sort="name">א-ב</button>
+    </div>
+    <div id="list" class="grid"><script>document.write(skeletons(6))</script></div>
+  </main>
+
+  <script>
+  renderShell('artists.html');
+
+  let all = [], sortBy = 'last';
+
+  function draw() {
+    const f = norm(qs('#filter').value);
+    let list = all.filter(a => !f || norm(a.name).includes(f));
+    list = list.slice().sort((a, b) =>
+      sortBy === 'count' ? b.count - a.count :
+      sortBy === 'name' ? a.name.localeCompare(b.name, 'he') :
+      String(b.last).localeCompare(String(a.last)));
+    qs('#list').innerHTML = list.map((a, i) => `
+      <a class="tile" href="artist.html?id=${encodeURIComponent(a.id)}" style="animation-delay:${Math.min(i, 12) * 0.03}s">
+        <b>${esc(a.name)}</b>
+        <small>${a.count} שירים · אחרון: ${esc(a.last ? fmtDate(a.last) : '-')}</small>
+        ${a.lastTitle ? `<small style="display:block">${esc(a.lastTitle)}</small>` : ''}
+      </a>`).join('') || '<div class="empty">לא נמצאו זמרים</div>';
+  }
+
+  getJson('artists.json').then(list => {
+    all = list;
+    qs('#sub').textContent = list.length + ' זמרים באתר';
+    draw();
+  }).catch(err => showError(qs('#list'), err));
+
+  qs('#filter').addEventListener('input', draw);
+  document.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => {
+    sortBy = b.dataset.sort;
+    document.querySelectorAll('[data-sort]').forEach(x => x.classList.toggle('alt', x !== b));
+    draw();
+  });
+  </script>
+</body>
+</html>

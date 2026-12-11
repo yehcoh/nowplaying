@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>הצטרפות לעדכונים · NOW PLAYING</title>
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero" style="padding-bottom:6px">
+      <span class="badge">חינמי לחלוטין</span>
+      <h1>הצטרפות <span class="g">לעדכונים</span></h1>
+      <p>בחרו באיזו תדירות לקבל את השירים החדשים למייל</p>
+    </section>
+
+    <div class="card-box">
+      <b>איך מצטרפים?</b>
+      <ol style="margin:8px 0 0;padding-inline-start:22px">
+        <li>לוחצים על הרשימה הרצויה, ושולחים את ההודעה שנפתחת (אפשר ריקה).</li>
+        <li>תגיע אליכם הודעת אימות מ-Google Groups (בדקו גם בתיקיית הספאם).</li>
+        <li>משיבים (Reply) להודעת האימות, וזהו.</li>
+      </ol>
+    </div>
+
+    <div class="note red">
+      <b>חשוב:</b> בגלל שינויים ב-Gmail, קבצי דרייב לא מוצגים כקבצים מצורפים.
+      מי שיש לו מייל בלבד, או שדרייב חסום אצלו, צריך לבחור את מסלולי <b>"עם קבצים מצורפים"</b>
+      (ייתכן פיצול להודעות נפרדות מעל 8MB).
+    </div>
+
+    <div id="lists" class="grid section"></div>
+
+    <div class="card-box" style="text-align:center">
+      <b>הסרה מהרשימות</b>
+      <p class="muted" style="margin:6px 0 12px">שולחים את ההודעה שנפתחת, ומאשרים את הודעת ההסרה שתחזור</p>
+      <div class="btn-row" id="unsubs"></div>
+    </div>
+  </main>
+
+  <script>
+  renderShell('join.html');
+
+  // Mobile mail apps need target=_top; desktop opens Gmail in a new tab
+  const target = isMobile() ? '_top' : '_blank';
+
+  qs('#lists').innerHTML = NP.LISTS.map(l => `
+    <div class="tile">
+      <b>${esc(l.label)}</b>
+      <small>${esc(l.id)}@googlegroups.com</small>
+      <div style="margin-top:10px">
+        <a class="btn green small" target="${target}" rel="noopener" data-list="${esc(l.id)}"
+           href="${groupMailLink([l.id], 'subscribe', 'subscribe', 'הצטרפות')}">✓ הצטרפות</a>
+      </div>
+    </div>`).join('');
+
+  qs('#unsubs').innerHTML = NP.LISTS.map(l => `
+      <a class="btn alt small" target="${target}" rel="noopener"
+         href="${groupMailLink([l.id], 'unsubscribe', 'unsubscribe', 'הסרה')}">${esc(l.label)}</a>`).join('') +
+    `<a class="btn red small" target="${target}" rel="noopener"
+        href="${groupMailLink(NP.LISTS.map(l => l.id), 'unsubscribe', 'unsubscribe', 'הסרה מכל הרשימות')}">✕ הסרה מכל הרשימות</a>`;
+
+  qs('#lists').addEventListener('click', e => {
+    const a = e.target.closest('[data-list]');
+    if (a) track('join/' + a.dataset.list, 'הצטרפות: ' + a.dataset.list);
+  });
+  </script>
+</body>
+</html>
