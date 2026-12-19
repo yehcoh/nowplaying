@@ -166,7 +166,7 @@ async function viewHome(root, args, query, token) {
     <div class="wrap">
       <section class="hero hero-slim">
         <span class="badge">חינמי לחלוטין</span>
-        <h1>מתנגן כעת - השירים<span class="g">החדשים</span><br>במקום אחד</h1>
+        <h1>מתנגן כעת - השירים <span class="g">החדשים</span><br>במקום אחד</h1>
         <p>מתעדכן אוטומטית לאורך כל היום. האזינו, הורידו, או הצטרפו לרשימות התפוצה.</p>
       </section>
       <div id="albums"></div>
